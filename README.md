@@ -6,7 +6,7 @@ reports how far the quantum result is from the exact one.
 
 | Example | Model | Libraries | Check |
 |---|---|---|---|
-| [`bose_glass_columnar/`](bose_glass_columnar/) | Superconductor with columnar defects → Bose glass | exact diagonalization, Qiskit, PennyLane, QuTiP | twist energy, circuits vs ED: 8.5e-4 |
+| [`bose_glass_columnar/`](bose_glass_columnar/) | Superconductor with columnar defects → Bose glass | exact diagonalization, Qiskit, PennyLane, QuTiP | twist energy, circuits vs ED: 8.5e-4; (B, T) phase diagram with T_BG from finite-size ED |
 | [`pasqal/`](pasqal/) | Neutral atoms: first job, Rydberg Z2 crystal, Maximum Independent Set | Pulser, Pasqal Cloud, QuTiP, Qiskit | all three **PASS on Pasqal Cloud's free emulator EMU_FREE** (not a real QPU) |
 
 More examples will be added.
@@ -24,6 +24,7 @@ pip install -r requirements.txt
 ```bash
 cd bose_glass_columnar
 python bose_glass_columnar.py        # about 5 minutes on a laptop CPU, writes bose_glass_columnar.png
+python bose_glass_temperature.py     # about 5 minutes, writes bose_glass_temperature.png (ED only)
 ```
 
 ![results](bose_glass_columnar/bose_glass_columnar.png)
@@ -78,6 +79,30 @@ where εᵢ is weak point disorder plus a well −V(0.8…1.2) on the defect sit
   has the most empty neighbours. Trotter error scales with V·dt, so dt = 0.05 is used.
 - **Measurement cost.** Deep in the Bose glass the signal ΔE_twist is about 0.06 t,
   which needs roughly 10⁶ shots to resolve at 2σ. This is where a real device would struggle.
+
+### Phase transitions in temperature and field (`bose_glass_temperature.py`)
+
+![temperature-field phase diagram](bose_glass_columnar/bose_glass_temperature.png)
+
+The main script scans the pinning depth V/t. This companion turns V/t into a temperature.
+In the mapping, the superconductor's temperature acts as ħ for the bosons. Heating speeds up
+hopping between columns and smears out each pinning well. A qualitative model of both
+effects, not fitted to any material, gives
+
+V/t = exp(T_dp/T − T²/T_dp²), where T_dp is the depinning temperature.
+
+- **Field.** B/B_φ = 0.25 … 1.75 vortices per column, on a 4×4 torus. The charge gap at the
+  matching field B = B_φ grows from 0.5t to 5.6t on cooling: this is the Mott insulator,
+  where every column holds one line. Away from B_φ the gap stays near 0.5–1.3t.
+- **Temperature.** On cooling, the tilt stiffness ρ_s = 1/c₄₄ drops from its free value to
+  2–6 % at B ≤ B_φ. That is the vortex liquid → Bose glass transition, where the
+  transverse Meissner effect appears. At B = 1.5 B_φ the extra lines keep ρ_s at about 40 %.
+- **Finite size.** On 16–32 sites a transition shows only as a crossover. The script
+  compares 4×4, 6×4 and 8×4 lattices. Below T_BG the stiffness falls as the system grows,
+  because the lines localize; above it the curves coincide. This gives
+  T_BG ≈ 0.75 T_dp at B/B_φ = 0.5, and ≈ 0.6 T_dp at B = B_φ.
+- **Limits.** The B = B_φ estimate uses only two sizes and 8 disorders on 6×4. The
+  temperature axis inherits the qualitative T → V/t model.
 
 ### Where this physics shows up elsewhere
 
