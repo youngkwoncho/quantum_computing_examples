@@ -17,7 +17,7 @@ Two atoms closer than the blockade radius R_b = (C6/Ω)^(1/6) cannot both be exc
 |---|---|---|---|
 | `pasqal_first_job.py` | Pasqal docs "Run your first job": 2×2 atoms, one 100 ns pulse, a batch of two jobs | within 2.9σ of exact | batch `dfc13361…`: within 1.3σ, **PASS** |
 | `pasqal_rydberg.py` | 9-atom chain, adiabatic sweep into the Z2 crystal `101010101`; Pulser vs QuTiP vs Qiskit Trotter; noise, phase diagram, CX cost | fidelity 1.0000, Qiskit max\|Δn\| 2.0e-3 | batch `13450df9…`: P(Z2) 0.472 vs exact 0.480, 2.1σ, **PASS** |
-| `pasqal_mis.py` | Maximum Independent Set on a 10-atom unit-disk graph, solved by an adiabatic sweep | noiseless and noisy, **PASS** | batch `f3f82c9d…`: P(MIS) 0.054 / 0.304 / 0.612 vs exact 0.061 / 0.319 / 0.631, **PASS** |
+| `pasqal_mis.py` | Maximum Independent Set on a 10-atom unit-disk graph, solved by an adiabatic sweep | noiseless and noisy, **PASS** | no noise, batch `f3f82c9d…`: P(MIS) 0.054 / 0.304 / 0.612 vs exact 0.061 / 0.319 / 0.631, **PASS**. With noise, batch `800ecb90…`: 0.042 / 0.158 / 0.220 vs exact 0.039 / 0.166 / 0.208 (≤ 0.6σ), **PASS** |
 
 ## Run
 
@@ -34,6 +34,7 @@ project id. Then add `--mode cloud`:
 
 ```bash
 python pasqal_mis.py --mode cloud
+python pasqal_mis.py --mode cloud --noise   # same jobs with the noise model; slower on EMU_FREE
 ```
 
 The script asks for your username, project id and password. The password is read hidden
@@ -66,7 +67,7 @@ The figure shows the cloud counts against the exact probabilities.
 ## 3. Maximum Independent Set (MIS)
 
 ![mis cloud](pasqal_mis_cloud.png)
-![mis noisy](pasqal_mis_noisy.png)
+![mis noisy cloud](pasqal_mis_noisy_cloud.png)
 
 - **Problem.** 10 atoms in the trap layout, 15 edges (pairs closer than R_b). The unique
   MIS has size 5: `1000110011`. It was checked by classical brute force over 1024 subsets.
@@ -76,14 +77,17 @@ The figure shows the cloud counts against the exact probabilities.
 - **Score.** "Repair" drops violating excitations classically. The approximation ratio
   is ⟨|S|⟩ / |MIS|.
 
-| Sweep time | P(MIS), no noise (exact) | P(MIS), cloud | P(MIS), with noise (exact) | P(MIS), with noise (local, 500 shots) |
-|---|---|---|---|---|
-| 1 µs | 0.061 | 0.054 | 0.039 | 0.040 |
-| 2.5 µs | 0.319 | 0.304 | 0.166 | 0.164 |
-| 5 µs | 0.631 | 0.612 | 0.208 | 0.220 |
+| Sweep time | No noise: exact | No noise: cloud | With noise: exact | With noise: local (500 shots) | With noise: cloud (500 shots) | Approx. ratio, noisy cloud |
+|---|---|---|---|---|---|---|
+| 1 µs | 0.061 | 0.054 | 0.039 | 0.040 | 0.042 (0.3σ) | 0.58 |
+| 2.5 µs | 0.319 | 0.304 | 0.166 | 0.164 | 0.158 (0.5σ) | 0.74 |
+| 5 µs | 0.631 | 0.612 | 0.208 | 0.220 | 0.220 (0.6σ) | 0.77 |
+
+All values are P(MIS). The two figures above are the cloud runs: noiseless first, then with noise. The local noisy run is in `pasqal_mis_noisy.png`.
 
 With noise the gain from a slower sweep mostly disappears after 2.5 µs, because
 dephasing builds up. Even so the MIS appears about 200 times more often than a random
 guess (1/1024). The noise values (dephasing 0.2, relaxation 0.01, false positive 0.01,
-false negative 0.05) are illustrative and are not a device calibration. The noisy run
-has not been sent to the cloud yet.
+false negative 0.05) are illustrative and are not a device calibration. The cloud run
+with noise (batch `800ecb90…`) matches the exact noisy reference within 0.6σ at every
+sweep time; 6–11 % of its shots violate an edge, against 0–3 % without noise.
